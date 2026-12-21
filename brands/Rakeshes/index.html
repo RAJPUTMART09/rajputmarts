@@ -486,6 +486,7 @@
         <button class="admin-nav-item" onclick="admin.showPage('products')">📦 Products</button>
         <button class="admin-nav-item" onclick="admin.showPage('billing')">🧾 Billing</button>
         <button class="admin-nav-item" onclick="admin.showPage('customers')">👥 Customers</button>
+        <button class="admin-nav-item" onclick="admin.showPage('activity')">📜 Activity</button>
         <button class="admin-nav-item" onclick="admin.showPage('live')">📍 Live Tracking</button>
         <div class="nav-section">Settings</div>
         <button class="admin-nav-item" onclick="admin.showPage('settings')">⚙️ Store Settings</button>
@@ -546,6 +547,16 @@
           <table class="data-table">
             <thead><tr><th>Name</th><th>Mobile</th><th>Address</th><th>Total Orders</th><th>Total Spent</th><th>Last Order</th><th>Actions</th></tr></thead>
             <tbody id="ad-customers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="admin-activity" class="admin-page hide">
+        <div class="admin-page-header"><h1>Activity Log</h1></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Time</th><th>Type</th><th>Detail</th><th>Name</th><th>Mobile</th></tr></thead>
+            <tbody id="ad-activity-body"></tbody>
           </table>
         </div>
       </section>
@@ -649,19 +660,56 @@
     function set(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
 
     const DEFAULT_PRODUCTS = [
-      { id:1, cat:'Grains & Pulses', name:'Basmati Rice (1kg)', desc:'Premium long grain basmati rice', price:120, stock:50, unit:'kg', featured:1, active:1, image:'rice.jpg' },
-      { id:2, cat:'Grains & Pulses', name:'Wheat Atta (1kg)', desc:'Fresh whole wheat flour', price:35, stock:100, unit:'kg', featured:1, active:1, image:'atta.jpg' },
-      { id:3, cat:'Grains & Pulses', name:'Toor Dal (1kg)', desc:'Split pigeon peas', price:110, stock:60, unit:'kg', featured:0, active:1, image:'dal.png' },
-      { id:4, cat:'Fresh Vegetables', name:'Potato (1kg)', desc:'Fresh potatoes', price:25, stock:200, unit:'kg', featured:1, active:1, image:'potato.jpg' },
-      { id:5, cat:'Fresh Vegetables', name:'Onion (1kg)', desc:'Fresh onions', price:30, stock:150, unit:'kg', featured:0, active:1, image:'onion.jpg' },
-      { id:6, cat:'Fresh Vegetables', name:'Tomato (1kg)', desc:'Fresh tomatoes', price:30, stock:120, unit:'kg', featured:0, active:1, image:'tomato.jpg' },
-      { id:7, cat:'Dairy & Eggs', name:'Fresh Milk (1 liter)', desc:'Pure cow milk', price:55, stock:100, unit:'liter', featured:1, active:1, image:'milk.jpg' },
-      { id:8, cat:'Dairy & Eggs', name:'Paneer (200g)', desc:'Fresh cottage cheese', price:50, stock:60, unit:'pack', featured:0, active:1, image:'dairy.jpg' },
-      { id:9, cat:'Oil & Ghee', name:'Mustard Oil (1 liter)', desc:'Pure kachchi ghani mustard oil', price:140, stock:50, unit:'liter', featured:1, active:1, image:'oil.jpg' },
-      { id:10, cat:'Oil & Ghee', name:'Desi Ghee (500g)', desc:'Pure cow ghee', price:450, stock:30, unit:'pack', featured:0, active:1, image:'ghee.jpg' },
-      { id:11, cat:'Spices & Condiments', name:'Turmeric Powder (100g)', desc:'Pure haldi powder', price:40, stock:80, unit:'pack', featured:0, active:1, image:'spices.jpg' },
-      { id:12, cat:'Snacks & Sweets', name:'Namkeen Mix (200g)', desc:'Traditional savory mix', price:40, stock:100, unit:'pack', featured:0, active:1, image:'snacks.jpg' },
-      { id:13, cat:'Personal Care', name:'Bath Soap', desc:'Herbal bathing soap', price:35, stock:80, unit:'pc', featured:0, active:1, image:'soap.jpg' }
+      { id:1, cat:'Cooking Oil & Ghee', name:'Fortune Sunlite Refined Sunflower Oil', desc:'1 L', price:135, stock:50, unit:'Pouch', featured:0, active:1, image:'oil.jpg' },
+      { id:2, cat:'Cooking Oil & Ghee', name:'Fortune Kachi Ghani Pure Mustard Oil', desc:'1 L', price:165, stock:50, unit:'Bottle', featured:0, active:1, image:'oil.jpg' },
+      { id:3, cat:'Cooking Oil & Ghee', name:'Amul Pure Ghee', desc:'1 L', price:620, stock:50, unit:'Carton', featured:0, active:1, image:'ghee.jpg' },
+      { id:4, cat:'Atta, Rice & Grains', name:'Aashirvaad Shudh Chakki Atta', desc:'5 kg', price:245, stock:50, unit:'Bag', featured:1, active:1, image:'atta.jpg' },
+      { id:5, cat:'Atta, Rice & Grains', name:'Aashirvaad Select Sharbati Atta', desc:'5 kg', price:310, stock:50, unit:'Bag', featured:0, active:1, image:'atta.jpg' },
+      { id:6, cat:'Atta, Rice & Grains', name:'India Gate Basmati Rice Classic', desc:'1 kg', price:240, stock:50, unit:'Pouch', featured:0, active:1, image:'rice.jpg' },
+      { id:7, cat:'Atta, Rice & Grains', name:'Daawat Rozana Super Basmati Rice', desc:'5 kg', price:480, stock:50, unit:'Bag', featured:0, active:1, image:'rice.jpg' },
+      { id:8, cat:'Salt, Sugar & Jaggery', name:'Tata Salt Iodised', desc:'1 kg', price:28, stock:50, unit:'Pouch', featured:1, active:1, image:'spices.jpg' },
+      { id:9, cat:'Salt, Sugar & Jaggery', name:'Uttam Sulphurless Refined Sugar', desc:'1 kg', price:52, stock:50, unit:'Pouch', featured:0, active:1, image:'sugar.jpg' },
+      { id:10, cat:'Pulses & Dal', name:'Tata Sampann Unpolished Arhar (Toor) Dal', desc:'1 kg', price:195, stock:50, unit:'Pouch', featured:0, active:1, image:'dal.png' },
+      { id:11, cat:'Pulses & Dal', name:'Tata Sampann Unpolished Moong Dal', desc:'1 kg', price:165, stock:50, unit:'Pouch', featured:0, active:1, image:'dal.png' },
+      { id:12, cat:'Pulses & Dal', name:'Tata Sampann Unpolished Chana Dal', desc:'1 kg', price:115, stock:50, unit:'Pouch', featured:1, active:1, image:'dal.png' },
+      { id:13, cat:'Pulses & Dal', name:'Fortune Besan (Gram Flour)', desc:'500 g', price:65, stock:50, unit:'Pouch', featured:0, active:1, image:'atta.jpg' },
+      { id:14, cat:'Spices & Masala', name:'MDH Garam Masala', desc:'100 g', price:94, stock:50, unit:'Box', featured:0, active:1, image:'spices.jpg' },
+      { id:15, cat:'Spices & Masala', name:'Everest Turmeric (Haldi) Powder', desc:'200 g', price:72, stock:50, unit:'Pouch', featured:0, active:1, image:'spices.jpg' },
+      { id:16, cat:'Spices & Masala', name:'Everest Tikhalal Chilli Powder', desc:'200 g', price:110, stock:50, unit:'Pouch', featured:1, active:1, image:'spices.jpg' },
+      { id:17, cat:'Spices & Masala', name:'Catch Coriander (Dhaniya) Powder', desc:'200 g', price:68, stock:50, unit:'Pouch', featured:0, active:1, image:'spices.jpg' },
+      { id:18, cat:'Dairy & Bread', name:'Amul Taaza Homogenised Toned Milk', desc:'1 L', price:74, stock:50, unit:'Tetra Pack', featured:0, active:1, image:'milk.jpg' },
+      { id:19, cat:'Dairy & Bread', name:'Amul Pasteurised Salted Butter', desc:'500 g', price:285, stock:50, unit:'Carton', featured:0, active:1, image:'ghee.jpg' },
+      { id:20, cat:'Dairy & Bread', name:'Amul Processed Cheese Slices', desc:'200 g', price:145, stock:50, unit:'Pack', featured:1, active:1, image:'dairy.jpg' },
+      { id:21, cat:'Dairy & Bread', name:'Amul Masti Dahi (Curd)', desc:'400 g', price:35, stock:50, unit:'Cup', featured:0, active:1, image:'dairy.jpg' },
+      { id:22, cat:'Breakfast & Cereals', name:'Kellogg\'s Corn Flakes Original', desc:'475 g', price:195, stock:50, unit:'Box', featured:0, active:1, image:'rice.jpg' },
+      { id:23, cat:'Breakfast & Cereals', name:'Quaker Rolled Oats', desc:'1 kg', price:199, stock:50, unit:'Pouch', featured:0, active:1, image:'rice.jpg' },
+      { id:24, cat:'Breakfast & Spreads', name:'Kissan Mixed Fruit Jam', desc:'500 g', price:165, stock:50, unit:'Jar', featured:1, active:1, image:'sweets.jpg' },
+      { id:25, cat:'Tea & Coffee', name:'Brooke Bond Red Label Tea', desc:'500 g', price:265, stock:50, unit:'Pouch', featured:0, active:1, image:'sugar.jpg' },
+      { id:26, cat:'Tea & Coffee', name:'Tata Tea Gold', desc:'500 g', price:295, stock:50, unit:'Pouch', featured:0, active:1, image:'sugar.jpg' },
+      { id:27, cat:'Tea & Coffee', name:'Nescafe Classic Instant Coffee', desc:'90 g', price:325, stock:50, unit:'Jar', featured:0, active:1, image:'milk.jpg' },
+      { id:28, cat:'Health Drinks', name:'Cadbury Bournvita Chocolate Health Drink', desc:'500 g', price:245, stock:50, unit:'Jar', featured:1, active:1, image:'milk.jpg' },
+      { id:29, cat:'Cold Drinks & Juices', name:'Real Fruit Power Mixed Fruit Juice', desc:'1 L', price:130, stock:50, unit:'Tetra Pack', featured:0, active:1, image:'milk.jpg' },
+      { id:30, cat:'Cold Drinks & Juices', name:'Coca-Cola Soft Drink', desc:'2.25 L', price:95, stock:50, unit:'Bottle', featured:0, active:1, image:'care.jpg' },
+      { id:31, cat:'Noodles & Pasta', name:'Maggi 2-Minute Masala Instant Noodles (Pack of 4)', desc:'280 g', price:56, stock:50, unit:'Multipack', featured:0, active:1, image:'snacks.jpg' },
+      { id:32, cat:'Sauces & Condiments', name:'Kissan Fresh Tomato Ketchup', desc:'950 g', price:135, stock:50, unit:'Pouch', featured:1, active:1, image:'tomato.jpg' },
+      { id:33, cat:'Biscuits & Cookies', name:'Parle-G Gold Glucose Biscuits', desc:'1 kg', price:130, stock:50, unit:'Pack', featured:0, active:1, image:'snacks.jpg' },
+      { id:34, cat:'Biscuits & Cookies', name:'Britannia Good Day Cashew Cookies', desc:'600 g', price:120, stock:50, unit:'Pack', featured:0, active:1, image:'sweets.jpg' },
+      { id:35, cat:'Biscuits & Cookies', name:'Sunfeast Dark Fantasy Choco Fills', desc:'300 g', price:150, stock:50, unit:'Box', featured:0, active:1, image:'sweets.jpg' },
+      { id:36, cat:'Snacks & Namkeen', name:'Haldiram\'s Aloo Bhujia', desc:'400 g', price:115, stock:50, unit:'Pouch', featured:1, active:1, image:'snacks.jpg' },
+      { id:37, cat:'Snacks & Namkeen', name:'Lay\'s India\'s Magic Masala Potato Chips', desc:'90 g', price:50, stock:50, unit:'Pouch', featured:0, active:1, image:'snacks.jpg' },
+      { id:38, cat:'Personal Care', name:'Dove Cream Beauty Bathing Bar (Pack of 3)', desc:'300 g', price:185, stock:50, unit:'Multipack', featured:0, active:1, image:'soap.jpg' },
+      { id:39, cat:'Personal Care', name:'Dettol Original Germ Protection Bathing Soap (Pack of 4)', desc:'500 g', price:175, stock:50, unit:'Multipack', featured:0, active:1, image:'soap.jpg' },
+      { id:40, cat:'Personal Care', name:'Colgate Strong Teeth Anticavity Toothpaste', desc:'200 g', price:125, stock:50, unit:'Tube', featured:1, active:1, image:'care.jpg' },
+      { id:41, cat:'Personal Care', name:'Head & Shoulders Cool Menthol Anti-Dandruff Shampoo', desc:'340 ml', price:340, stock:50, unit:'Bottle', featured:0, active:1, image:'care.jpg' },
+      { id:42, cat:'Personal Care', name:'Parachute 100% Pure Coconut Hair Oil', desc:'300 ml', price:135, stock:50, unit:'Bottle', featured:0, active:1, image:'oil.jpg' },
+      { id:43, cat:'Personal Care', name:'Nivea Soft Light Moisturising Cream', desc:'200 ml', price:299, stock:50, unit:'Tub', featured:0, active:1, image:'care.jpg' },
+      { id:44, cat:'Household & Cleaning', name:'Surf Excel Easy Wash Detergent Powder', desc:'1 kg', price:165, stock:50, unit:'Pouch', featured:1, active:1, image:'care.jpg' },
+      { id:45, cat:'Household & Cleaning', name:'Ariel Matic Top Load Liquid Detergent', desc:'1 L', price:235, stock:50, unit:'Pouch', featured:0, active:1, image:'care.jpg' },
+      { id:46, cat:'Household & Cleaning', name:'Vim Dishwash Liquid Gel Lemon', desc:'750 ml', price:165, stock:50, unit:'Bottle', featured:0, active:1, image:'care.jpg' },
+      { id:47, cat:'Household & Cleaning', name:'Lizol Disinfectant Surface & Floor Cleaner Citrus', desc:'1 L', price:215, stock:50, unit:'Bottle', featured:0, active:1, image:'care.jpg' },
+      { id:48, cat:'Household & Cleaning', name:'Harpic Power Plus Toilet Cleaner', desc:'1 L', price:205, stock:50, unit:'Bottle', featured:1, active:1, image:'care.jpg' },
+      { id:49, cat:'Household & Cleaning', name:'Dettol Antiseptic Disinfectant Liquid', desc:'550 ml', price:215, stock:50, unit:'Bottle', featured:0, active:1, image:'care.jpg' },
+      { id:50, cat:'Household & Cleaning', name:'Good Knight Gold Flash Liquid Vaporiser Refill (Pack of 2)', desc:'90 ml', price:164, stock:50, unit:'Multipack', featured:0, active:1, image:'care.jpg' },
     ];
 
     const DEFAULT_SETTINGS = {
@@ -680,7 +728,7 @@
       otpTemp: {},
       liveTracking: get(STORAGE.liveTracking, {}),
       watchId: null,
-      categories: ['Grains & Pulses','Fresh Vegetables','Dairy & Eggs','Spices & Condiments','Oil & Ghee','Snacks & Sweets','Personal Care'],
+      categories: ['Cooking Oil & Ghee','Atta, Rice & Grains','Salt, Sugar & Jaggery','Pulses & Dal','Spices & Masala','Dairy & Bread','Breakfast & Cereals','Breakfast & Spreads','Tea & Coffee','Health Drinks','Cold Drinks & Juices','Noodles & Pasta','Sauces & Condiments','Biscuits & Cookies','Snacks & Namkeen','Personal Care','Household & Cleaning'],
 
       init(){
         this.seedData();
@@ -692,7 +740,11 @@
         setInterval(()=>this.tickTime(),1000);
       },
       seedData(){
-        if(!localStorage.getItem(STORAGE.products)) set(STORAGE.products, DEFAULT_PRODUCTS);
+        let stored=null;
+        try{ stored = JSON.parse(localStorage.getItem(STORAGE.products)||'null'); }catch(e){}
+        if(!stored || !Array.isArray(stored) || stored.length!==DEFAULT_PRODUCTS.length || stored[0]?.name!==DEFAULT_PRODUCTS[0].name){
+          set(STORAGE.products, DEFAULT_PRODUCTS);
+        }
         if(!localStorage.getItem(STORAGE.settings)) set(STORAGE.settings, DEFAULT_SETTINGS);
         if(!localStorage.getItem(STORAGE.orders)) set(STORAGE.orders, []);
       },
@@ -879,6 +931,7 @@
         };
         this.orders.unshift(order);
         set(STORAGE.orders, this.orders);
+        this.logActivity('order_placed','Order '+order.order_number+' placed by '+p.customer_name,{mobile:p.customer_phone||'',name:p.customer_name||''});
         p.items.forEach(i=>{ const pr=this.products.find(x=>x.id==i.product_id); if(pr) pr.stock=(pr.stock||0)-i.quantity; });
         set(STORAGE.products, this.products);
         if(p.customer_phone){
@@ -1101,8 +1154,11 @@
         const otp=Math.floor(100000+Math.random()*900000).toString();
         this.otpTemp={mobile, otp, ts:Date.now()};
         set(STORAGE.otpTemp, this.otpTemp);
+        this.logActivity('otp_sent','OTP requested for '+mobile,{mobile:mobile});
         document.getElementById('cauth-otp-code').textContent=otp;
-        msg.textContent='OTP sent to '+mobile+' (Demo: '+otp+')';
+        let smsNote='';
+        try{ const sr=await this.sendSmsOtp(mobile, otp); if(sr && sr.ok) smsNote=' (via SMS)'; else if(sr && sr.error) smsNote=' ('+sr.error+')'; }catch(e){}
+        msg.textContent='OTP sent to '+mobile+(smsNote? ' '+smsNote : ' (Demo: '+otp+')');
         msg.className='msg success';
         document.getElementById('cauth-step1').classList.add('hide');
         document.getElementById('cauth-step2').classList.remove('hide');
@@ -1129,6 +1185,7 @@
         }
         this.user={id:cust.id,name:cust.name,mobile:cust.mobile,address:cust.address,role:'customer'};
         set(STORAGE.user, this.user);
+        this.logActivity('login','Customer '+cust.name+' logged in via OTP',{mobile:cust.mobile,name:cust.name});
         this.closeCustomerAuth();
         this.setupAuthUI();
         set(STORAGE.otpTemp, {});
@@ -1153,8 +1210,11 @@
         const otp=Math.floor(100000+Math.random()*900000).toString();
         this.otpTemp={mobile, otp, ts:Date.now(), purpose:'forgot'};
         set(STORAGE.otpTemp, this.otpTemp);
+        this.logActivity('otp_sent','Forgot OTP sent to '+mobile,{mobile:mobile});
         document.getElementById('cfp-otp-code').textContent=otp;
-        msg.textContent='OTP sent to '+mobile+' (Demo: '+otp+')';
+        let smsNote2='';
+        try{ const sr=await this.sendSmsOtp(mobile, otp); if(sr && sr.ok) smsNote2=' (via SMS)'; else if(sr && sr.error) smsNote2=' ('+sr.error+')'; }catch(e){}
+        msg.textContent='OTP sent to '+mobile+(smsNote2? ' '+smsNote2 : ' (Demo: '+otp+')');
         msg.className='msg success';
         document.getElementById('cfp-step1').classList.add('hide');
         document.getElementById('cfp-step2').classList.remove('hide');
@@ -1183,6 +1243,7 @@
         set(STORAGE.customers, this.customers);
         this.user={id:cust.id,name:cust.name,mobile:cust.mobile,address:cust.address,role:'customer'};
         set(STORAGE.user, this.user);
+        this.logActivity('password_reset','Password reset for '+cust.mobile,{mobile:cust.mobile,name:cust.name});
         this.closeCustomerForgot();
         this.setupAuthUI();
         set(STORAGE.otpTemp, {});
@@ -1203,6 +1264,7 @@
         if(!p){ msg.textContent='Password cannot be empty'; msg.className='msg error'; return; }
         msg.textContent='Owner password reset to: '+p;
         msg.className='msg success';
+        this.logActivity('password_reset','Owner password reset',{name:'admin'});
         this.showToast('Owner password reset');
         this.closeAdminForgot();
       },
@@ -1229,6 +1291,7 @@
         this.renderCategories();
         this.renderProducts();
         this.showToast('All data reset to default');
+        this.logActivity('data_reset','All data reset to defaults',{});
       },
       logout(){
         this.user=null; set(STORAGE.user,null); this.setupAuthUI(); location.reload();
@@ -1258,8 +1321,20 @@
         else if(page==='products') this.loadProducts();
         else if(page==='billing') this.loadBilling();
         else if(page==='customers') this.loadCustomers();
+        else if(page==='activity') this.loadActivity();
         else if(page==='live') this.renderLiveMap();
         else if(page==='settings') this.loadSettings();
+      },
+      loadActivity(){
+        const list = get(STORAGE.activity, []);
+        const el = document.getElementById('ad-activity-body');
+        if(!el) return;
+        if(!list.length){ el.innerHTML='<tr><td colspan="5">No activity yet</td></tr>'; return; }
+        el.innerHTML = list.map(e=>{
+          const d = new Date(e.ts);
+          const dt = isNaN(d.getTime()) ? e.ts : d.toLocaleString();
+          return `<tr><td>${dt}</td><td>${escapeHtml(e.type||'—')}</td><td>${escapeHtml(e.detail||'')}</td><td>${escapeHtml(e.name||'')}</td><td>${escapeHtml(e.mobile||'')}</td></tr>`;
+        }).join('');
       },
       loadStats(){
         const products=app.products, orders=app.orders;
@@ -1441,6 +1516,7 @@
           if(id){ const idx=app.products.findIndex(x=>x.id==id); if(idx>=0) app.products[idx]=prod; }
           else app.products.push(prod);
           set(STORAGE.products, app.products);
+          app.logActivity('product_saved','Product '+(id?'updated':'added')+' - '+prod.name,{});
           this.closeProductModal();
           this.loadProducts();
           app.renderProducts();
@@ -1452,6 +1528,7 @@
         if(!confirm('Delete this product?')) return;
         app.products=app.products.filter(x=>x.id!=id);
         set(STORAGE.products, app.products);
+        app.logActivity('product_deleted','Product deleted',{});
         this.loadProducts();
         app.renderProducts();
         app.renderCategories();
