@@ -19,6 +19,7 @@ A complete, ready-to-use web application for your grocery store **RAJPUTMARTS** 
 ```
 RAJPUTMARTS/
 ├── index.html              ← Main App (open this — works immediately)
+├── owner.html              ← Standalone Order-Focused Owner Dashboard
 ├── manifest.json           ← PWA Install Config
 ├── sw.js                   ← Service Worker (offline mode)
 ├── README.md               ← Instructions
@@ -67,21 +68,25 @@ RAJPUTMARTS/
 
 ---
 
-## 🛒 Complete Items List (50+ Products)
+## 🛒 Complete Items List (50 Products — from mart_product_catalog_50_items.xlsx)
 
-**Grains & Pulses:** Basmati Rice, Sona Masoori Rice, Wheat Atta, Toor Dal, Moong Dal, Rajma, Chana Dal, Urad Dal, Masoor Dal, Suji
-
-**Fresh Vegetables:** Potato, Onion, Tomato, Spinach, Cauliflower, Cabbage, Carrot, Green Chili, Ginger, Garlic
-
-**Dairy & Eggs:** Milk, Paneer, Curd, Eggs, Butter, Cheese
-
-**Oil & Ghee:** Mustard Oil, Desi Ghee, Refined Oil, Coconut Oil, Sesame Oil
-
-**Spices & Condiments:** Turmeric, Red Chili, Coriander, Cumin, Garam Masala, Black Pepper, Salt, Sugar, Jaggery
-
-**Snacks & Sweets:** Namkeen, Soan Papdi, Biscuits, Sev, Rusk
-
-**Personal Care:** Bath Soap, Washing Powder, Toothpaste, Shampoo, Dish Wash Bar
+**Cooking Oil & Ghee:** Fortune Sunlite Refined Sunflower Oil, Fortune Kachi Ghani Pure Mustard Oil, Amul Pure Ghee
+**Atta, Rice & Grains:** Aashirvaad Shudh Chakki Atta, Aashirvaad Select Sharbati Atta, India Gate Basmati Rice Classic, Daawat Rozana Super Basmati Rice
+**Salt, Sugar & Jaggery:** Tata Salt Iodised, Uttam Sulphurless Refined Sugar
+**Pulses & Dal:** Tata Sampann Unpolished Arhar (Toor) Dal, Tata Sampann Unpolished Moong Dal, Tata Sampann Unpolished Chana Dal, Fortune Besan (Gram Flour)
+**Spices & Masala:** MDH Garam Masala, Everest Turmeric (Haldi) Powder, Everest Tikhalal Chilli Powder, Catch Coriander (Dhaniya) Powder
+**Dairy & Bread:** Amul Taaza Homogenised Toned Milk, Amul Pasteurised Salted Butter, Amul Processed Cheese Slices, Amul Masti Dahi (Curd)
+**Breakfast & Cereals:** Kellogg's Corn Flakes Original, Quaker Rolled Oats
+**Breakfast & Spreads:** Kissan Mixed Fruit Jam
+**Tea & Coffee:** Brooke Bond Red Label Tea, Tata Tea Gold, Nescafe Classic Instant Coffee
+**Health Drinks:** Cadbury Bournvita Chocolate Health Drink
+**Cold Drinks & Juices:** Real Fruit Power Mixed Fruit Juice, Coca-Cola Soft Drink
+**Noodles & Pasta:** Maggi 2-Minute Masala Instant Noodles (Pack of 4)
+**Sauces & Condiments:** Kissan Fresh Tomato Ketchup
+**Biscuits & Cookies:** Parle-G Gold Glucose Biscuits, Britannia Good Day Cashew Cookies, Sunfeast Dark Fantasy Choco Fills
+**Snacks & Namkeen:** Haldiram's Aloo Bhujia, Lay's India's Magic Masala Potato Chips
+**Personal Care:** Dove Cream Beauty Bathing Bar (Pack of 3), Dettol Original Germ Protection Bathing Soap (Pack of 4), Colgate Strong Teeth Anticavity Toothpaste, Head & Shoulders Cool Menthol Anti-Dandruff Shampoo, Parachute 100% Pure Coconut Hair Oil, Nivea Soft Light Moisturising Cream
+**Household & Cleaning:** Surf Excel Easy Wash Detergent Powder, Ariel Matic Top Load Liquid Detergent, Vim Dishwash Liquid Gel Lemon, Lizol Disinfectant Surface & Floor Cleaner Citrus, Harpic Power Plus Toilet Cleaner, Dettol Antiseptic Disinfectant Liquid, Good Knight Gold Flash Liquid Vaporiser Refill (Pack of 2)
 
 ---
 
@@ -112,8 +117,28 @@ From Owner Panel you can:
 - View/print billing invoices
 - View all customer details, orders, total spent
 - Track live deliveries on map
+- View the **Activity Log** (logins, OTP requests, password resets, order placements, product changes)
 - Change store settings (name, GST, tax, delivery charge, UPI ID)
 - Reset all data (delete everything)
+
+---
+
+## ✏️ Change Item Rate / Stock
+
+**Option 1 — In the app (easy):**
+Owner login (`admin` / `admin123`) → **Products** → click **Edit** on the item → change **Price** and **Stock** → **Save**.
+The change is saved in that browser immediately.
+
+**Option 2 — In the code (permanent default):**
+Open `index.html` and find `const DEFAULT_PRODUCTS = [` (around line 685). Each line
+looks like:
+```
+{ id:1, cat:'Cooking Oil & Ghee', name:'Fortune Sunlite Refined Sunflower Oil', ..., price:135, stock:50, ... }
+```
+Change `price:` and `stock:` as needed. Make the same edit in
+`brands/JaiFortune/index.html` and `brands/Rakeshes/index.html`, then re-run `deploy.ps1`.
+Because the app remembers values in the browser's localStorage, use
+Owner Panel → Settings → **Reset All Data** once after a code change to load the new defaults.
 
 ---
 
