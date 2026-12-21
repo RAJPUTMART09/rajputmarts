@@ -1312,10 +1312,11 @@
 
     const admin = {
       showPage(page){
-        document.querySelectorAll('.admin-page').forEach(p=>p.classList.remove('active'));
-        document.getElementById('admin-'+page).classList.add('active');
+        document.querySelectorAll('.admin-page').forEach(p=>{ p.classList.remove('active'); p.classList.add('hide'); });
+        const target=document.getElementById('admin-'+page);
+        if(target){ target.classList.remove('hide'); target.classList.add('active'); }
         document.querySelectorAll('.admin-nav-item').forEach(n=>n.classList.remove('active'));
-        event&&event.target&&event.target.classList.add('active');
+        if(typeof event!=='undefined' && event && event.target && event.target.classList) event.target.classList.add('active');
         if(page==='dashboard') this.loadStats();
         else if(page==='orders') this.loadOrders();
         else if(page==='products') this.loadProducts();
@@ -1326,7 +1327,11 @@
         else if(page==='settings') this.loadSettings();
       },
       loadActivity(){
-        const list = get(STORAGE.activity, []);
+        let list = get(STORAGE.activity, []);
+        if(!list.length && app.orders && app.orders.length){
+          list = app.orders.map(o=>({ id:o.id, ts:o.created_at, type:'order_placed', detail:'Order '+o.order_number+' placed by '+o.customer_name, mobile:o.customer_phone||'', name:o.customer_name||'' }));
+          set(STORAGE.activity, list);
+        }
         const el = document.getElementById('ad-activity-body');
         if(!el) return;
         if(!list.length){ el.innerHTML='<tr><td colspan="5">No activity yet</td></tr>'; return; }
