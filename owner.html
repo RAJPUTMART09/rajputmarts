@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#800000">
+<title>RAJPUTMARTS - Owner Dashboard</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{ --primary:#800000; --primary-dark:#4d0000; --secondary:#5c0000; --accent:#d4af37; --cream:#fdf5e6; --bg:#faf9f5; --surface:#ffffff; --text:#3a1c1c; --text-light:#6b4a4a; --muted:#a68a8a; --border:#d8c3c3; --success:#2e7d32; }
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Poppins',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;}
+.topbar{background:var(--secondary);color:#fff;font-size:0.85rem;padding:8px 0;text-align:center;}
+.topbar b{color:var(--accent);}
+.card{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:20px;margin-top:20px;}
+h1{color:var(--primary);font-family:'Playfair Display',serif;}
+h2{color:var(--primary);margin-bottom:10px;}
+input,select,button{padding:9px 12px;border:2px solid var(--border);border-radius:8px;background:#fff;font-size:0.92rem;}
+input:focus,select:focus,button:focus{outline:none;border-color:var(--primary);}
+.btn{background:var(--primary);color:#fff;border:none;padding:9px 18px;border-radius:8px;font-weight:600;cursor:pointer;}
+.btn:hover{background:var(--primary-dark);}
+.btn.ghost{background:transparent;color:var(--primary);border:2px solid var(--primary);}
+.btn.success{background:var(--success);}
+table{width:100%;border-collapse:collapse;font-size:0.9rem;}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--border);}
+th{background:var(--cream);}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:16px;}
+.stat{background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.stat .num{font-size:1.5rem;font-weight:700;color:var(--primary);}
+.hidden{display:none!important;}
+.modal-back{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;place-items:center;}
+.modal-back.open{display:grid;place-items:center;}
+.modal{background:var(--surface);border-radius:14px;padding:22px;max-width:640px;width:92%;max-height:85vh;overflow:auto;}
+</style>
+</head>
+<body>
+<div class="topbar">RAJPUTMARTS <b>· Owner Dashboard (Orders)</b></div>
+<div class="wrap">
+  <div class="card" id="login-card">
+    <h1>Owner Login</h1>
+    <p class="hint">Demo mode: password is <b>admin123</b> (owner account).</p>
+    <input type="text" id="ow-user" placeholder="Username" style="width:100%;margin-top:8px;">
+    <input type="password" id="ow-pass" placeholder="Password" style="width:100%;margin-top:8px;">
+    <button class="btn" style="width:100%;margin-top:10px;" onclick="ownerLogin()">Login</button>
+    <p id="ow-login-msg" class="hint" style="margin-top:8px;"></p>
+  </div>
+
+  <div class="card hidden" id="dash">
+    <h1>Owner Dashboard</h1>
+    <p class="hint">Order-focused view: place, track and confirm orders.</p>
+    <div class="stats" id="ow-stats"></div>
+    <div style="margin:16px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="ow-search" placeholder="Search orders..." style="flex:1;min-width:180px;">
+      <button class="btn ghost" onclick="ownerLoad()">Refresh</button>
+    </div>
+    <table>
+      <thead><tr><th>Order #</th><th>Customer</th><th>Phone</th><th>Date</th><th>Total</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+      <tbody id="ow-orders-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-back" id="ow-modal-back"><div class="modal">
+  <button class="btn ghost" style="float:right;" onclick="closeOwModal()">Close</button>
+  <h2 id="ow-modal-title"></h2>
+  <div id="ow-modal-body"></div>
+  <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+    <button class="btn success" onclick="confirmOwOrder()">Confirm Order</button>
+  </div>
+</div></div>
+
+<script>
+(function(){
+  const LS_ORDERS = 'rm_orders';
+  const LS_SETTINGS = 'rm_settings';
+  const LS_AUTH = 'ow_owner_auth';
+  function get(k, d){ try{ return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); }catch(e){ return d; } }
+  function set(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+  function esc(t){ if(t==null) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function money(n){ const s=get(LS_SETTINGS,{}).currency||'₹'; return s+(Number(n)||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function loadOrders(){ return get(LS_ORDERS, []); }
+  function auth(){ return get(LS_AUTH, null); }
+  function fmt(ts){ const d=new Date(ts); return isNaN(d.getTime())? ts : d.toLocaleString(); }
+  function showDash(){
+    document.getElementById('login-card').classList.add('hidden');
+    document.getElementById('dash').classList.remove('hidden');
+    ownerLoad();
+  }
+  function ownerLogin(){
+    const u=document.getElementById('ow-user').value.trim();
+    const p=document.getElementById('ow-pass').value;
+    if(u==='admin' && p==='admin123'){
+      set(LS_AUTH, {user:'admin', name:'Store Admin'});
+      document.getElementById('ow-login-msg').textContent='';
+      showDash();
+    } else {
+      document.getElementById('ow-login-msg').textContent='Invalid credentials';
+    }
+  }
+  function statCards(orders){
+    const paid = orders.filter(o=>o.payment_status==='paid');
+    const revenue = paid.reduce((s,o)=>s+o.total,0);
+    return [
+      ['Total Orders', orders.length],
+      ['Pending', orders.filter(o=>o.order_status==='pending').length],
+      ['Confirmed', orders.filter(o=>o.order_status==='confirmed').length],
+      ['Paid Sales', money(revenue)]
+    ];
+  }
+  function render(orders){
+    document.getElementById('ow-stats').innerHTML = statCards(orders).map(s=>
+      `<div class="stat"><div class="num">${esc(s[0])}</div><div>${esc(s[1])}</div></div>`).join('');
+    const q=(document.getElementById('ow-search').value||'').toLowerCase();
+    const list = orders.filter(o=>!q || (o.order_number+o.customer_name+o.customer_phone).toLowerCase().includes(q));
+    document.getElementById('ow-orders-body').innerHTML = list.map(o=>`
+      <tr>
+        <td><strong>${esc(o.order_number)}</strong></td>
+        <td>${esc(o.customer_name)}</td>
+        <td>${esc(o.customer_phone)}</td>
+        <td>${fmt(o.created_at)}</td>
+        <td>${money(o.total)}</td>
+        <td>${esc(o.order_status)}</td>
+        <td>${esc(o.payment_status)}</td>
+        <td><button class="btn ghost" style="padding:6px 12px;" onclick="openOwModal(${o.id})">View</button></td>
+      </tr>`).join('') || '<tr><td colspan="8">No orders</td></tr>';
+  }
+  let owActiveId = null;
+  function openOwModal(id){
+    const o = loadOrders().find(x=>x.id==id); if(!o) return;
+    owActiveId = id;
+    document.getElementById('ow-modal-title').textContent='Order '+o.order_number;
+    let html = `<div><strong>Customer:</strong> ${esc(o.customer_name)} (${esc(o.customer_phone)})<br>
+      <strong>Address:</strong> ${esc(o.customer_address)}<br>
+      <strong>Date:</strong> ${fmt(o.created_at)}<br>
+      <strong>Payment:</strong> ${esc(o.payment_method)} (${esc(o.payment_status)})<br>
+      <strong>Status:</strong> ${esc(o.order_status)}</div>
+      <h3>Items</h3><ul>`;
+    (o.items||[]).forEach(i=>html += `<li>${esc(i.quantity)} x ${esc(i.product_name)} — ${money(i.total_price)}</li>`);
+    html += '</ul>';
+    html += `<div style="margin-top:12px;display:flex;justify-content:space-between;"><span>Total</span><strong>${money(o.total)}</strong></div>`;
+    document.getElementById('ow-modal-body').innerHTML = html;
+    document.getElementById('ow-modal-back').classList.add('open');
+  }
+  function closeOwModal(){ document.getElementById('ow-modal-back').classList.remove('open'); }
+  function confirmOwOrder(){
+    if(owActiveId == null) return;
+    const orders = loadOrders();
+    const o = orders.find(x=>x.id==owActiveId); if(!o) return;
+    o.order_status='confirmed'; o.updated_at=new Date().toISOString();
+    set(LS_ORDERS, orders);
+    render(orders);
+    closeOwModal();
+  }
+  function ownerLoad(){
+    if(!auth()){ document.getElementById('dash').classList.add('hidden'); document.getElementById('login-card').classList.remove('hidden'); return; }
+    render(loadOrders());
+  }
+  document.getElementById('ow-search').addEventListener('input', render);
+  window.addEventListener('load', ownerLoad);
+})();
+</script>
+</body>
+</html>
