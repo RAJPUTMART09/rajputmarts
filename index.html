@@ -663,7 +663,9 @@
       admin: 'rm_admin',
       customers: 'rm_customers',
       otpTemp: 'rm_otp_temp',
-      liveTracking: 'rm_liveTracking'
+      liveTracking: 'rm_liveTracking',
+      activity: 'rm_activity',
+      ownerAuth: 'rm_owner_auth'
     };
 
     function get(key, def){ try{ return JSON.parse(localStorage.getItem(key) || JSON.stringify(def)); }catch(e){ return def; } }
@@ -725,7 +727,8 @@
     const DEFAULT_SETTINGS = {
       shop_name:'RAJPUTMARTS', shop_tagline:'Traditional Grocery Store', shop_phone:'7667817685 / 82949634490',
       shop_address:'Lakshmipur Biraul, Chikna Rowad PWD Chapram to Kalikapur Main Road', shop_email:'info@rajputmarts.com', gst_number:'GST22RAJPUT123',
-      tax_rate:5, currency:'₹', delivery_charge:40, free_delivery_above:500, upi_id:'rajputmarts@upi'
+      tax_rate:5, currency:'₹', delivery_charge:40, free_delivery_above:500, upi_id:'rajputmarts@upi',
+      sms:{ provider:'demo', apiKey:'', senderId:'', customUrl:'', template:'Aapka RAJPUTMARTS OTP hai: {otp}. 10 minute ke liye valid. Kisi ko na batayein.' }
     };
 
     const app = {
@@ -753,6 +756,7 @@
         if(!localStorage.getItem(STORAGE.products)) set(STORAGE.products, DEFAULT_PRODUCTS);
         if(!localStorage.getItem(STORAGE.settings)) set(STORAGE.settings, DEFAULT_SETTINGS);
         if(!localStorage.getItem(STORAGE.orders)) set(STORAGE.orders, []);
+        if(!localStorage.getItem(STORAGE.activity)) set(STORAGE.activity, []);
       },
       loadAll(){
         this.products = get(STORAGE.products, []);
@@ -1028,7 +1032,7 @@
             <div style="display:flex;justify-content:space-between;"><span class="total">Total</span><span class="total text-right">${this.money(o.total)}</span></div>
           </div></div>
           <div style="margin-top:24px;font-size:0.85rem;color:#a68a8a;">Thank you for shopping with RAJPUTMARTS!</div>
-          <script>window.print();</script>
+          <script>window.print();<\/script>
           </body></html>`;
         const w=window.open('', '_blank'); w.document.write(html); w.document.close();
       },
@@ -1292,6 +1296,56 @@
       logout(){
         this.user=null; set(STORAGE.user,null); this.setupAuthUI(); location.reload();
       },
+      logActivity(type, detail, extra){
+        try{
+          const ev = Object.assign({
+            id: Date.now()+Math.floor(Math.random()*1000),
+            ts: new Date().toISOString(),
+            type: type,
+            detail: detail||'',
+            mobile: (this.user && this.user.mobile) || '',
+            name: (this.user && this.user.name) || ''
+          }, extra||{});
+          const list = get(STORAGE.activity, []);
+          list.unshift(ev);
+          if(list.length > 1500) list.length = 1500;
+          set(STORAGE.activity, list);
+        }catch(e){}
+      },
+      async sendSmsOtp(mobile, otp){
+        const sms = Object.assign({}, DEFAULT_SETTINGS.sms, this.settings.sms||{});
+        const provider = sms.provider || 'demo';
+        if(provider === 'demo') return { ok:false, demo:true };
+        const text = (sms.template || DEFAULT_SETTINGS.sms.template).replace(/\{otp\}/g, otp).replace(/\{shop\}/g, this.settings.shop_name||'RAJPUTMARTS');
+        const withTimeout = (p, ms=12000) => Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')), ms))]);
+        try{
+          if(provider === 'fast2sms'){
+            if(!sms.apiKey) return { ok:false, error:'Fast2SMS API key missing' };
+            const url = 'https://www.fast2sms.com/dev/bulkV2?authorization='+encodeURIComponent(sms.apiKey)+'&route=otp&variables_values='+encodeURIComponent(otp)+'&flash=0&numbers='+encodeURIComponent(mobile);
+            const attempts = [url, 'https://api.allorigins.win/raw?url='+encodeURIComponent(url)];
+            for(const u of attempts){
+              try{
+                const r = await withTimeout(fetch(u, {method:'GET'}));
+                const txt = await r.text();
+                if(r.ok && /"return"\s*:\s*true/i.test(txt)) return { ok:true };
+              }catch(e){}
+            }
+            return { ok:false, error:'Fast2SMS se connect nahi ho paya' };
+          }
+          if(provider === 'custom'){
+            if(!sms.customUrl) return { ok:false, error:'Custom SMS URL missing' };
+            const u = sms.customUrl.replace(/\{mobile\}/g, encodeURIComponent(mobile)).replace(/\{otp\}/g, encodeURIComponent(otp)).replace(/\{message\}/g, encodeURIComponent(text));
+            const r = await withTimeout(fetch(u, {method:'GET'}));
+            if(r.ok) return { ok:true };
+            return { ok:false, error:'SMS URL failed ('+r.status+')' };
+          }
+        }catch(e){ return { ok:false, error:e.message||'SMS failed' }; }
+        return { ok:false, error:'Unknown SMS provider' };
+      },
+      smsHint(){
+        const sms = Object.assign({}, DEFAULT_SETTINGS.sms, this.settings.sms||{});
+        return (sms.provider && sms.provider !== 'demo') ? 'OTP aapke mobile par SMS se aayega' : 'OTP aapke mobile par aayega (Demo mode)';
+      },
       showToast(msg){
         let t=document.getElementById('toast');
         if(!t){ t=document.createElement('div'); t.id='toast';
@@ -1432,7 +1486,7 @@
             <div style="display:flex;justify-content:space-between;"><span class="total">Total</span><span class="total text-right">${app.money(o.total)}</span></div>
           </div></div>
           <div style="margin-top:24px;font-size:0.85rem;color:#a68a8a;">Thank you for shopping with RAJPUTMARTS!</div>
-          <script>window.print();</script>
+          <script>window.print();<\/script>
           </body></html>`;
         const w=window.open('', '_blank'); w.document.write(html); w.document.close();
       },
