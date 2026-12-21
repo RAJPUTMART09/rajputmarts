@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jaifortune-v1';
+const CACHE_NAME = 'jaifortune-v2';
 const ASSETS = [
   './index.html',
   './manifest.json',
