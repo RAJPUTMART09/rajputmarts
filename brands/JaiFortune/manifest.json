@@ -1,0 +1,26 @@
+{
+  "name": "Jai Fortune - Traditional Grocery Store",
+  "short_name": "Jai Fortune",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf9f5",
+  "theme_color": "#1a237e",
+  "description": "Online grocery ordering, billing, and live tracking for Jai Fortune",
+  "orientation": "portrait-primary",
+  "scope": "./",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2926/2926649.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2926/2926649.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
